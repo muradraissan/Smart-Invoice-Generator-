@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice {{ invoice.invoice_number }}</title>
+    <style>
+        /* ── Reset + base ───────────────────────────────────────── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: 13px;
+            color: #1a1a2e;
+            background: #fff;
+            padding: 48px 52px;
+            line-height: 1.5;
+        }
+
+        /* ── Header: company vs invoice meta ────────────────────── */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 40px;
+            padding-bottom: 28px;
+            border-bottom: 2px solid #e8e8f0;
+        }
+
+        .company-block {
+            max-width: 55%;
+        }
+
+        .company-logo {
+            max-width: 140px;
+            max-height: 56px;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+
+        .company-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+
+        .company-detail {
+            font-size: 12px;
+            color: #6b6b80;
+            line-height: 1.6;
+        }
+
+        /* Invoice number + status badge */
+        .invoice-meta {
+            text-align: right;
+        }
+
+        .invoice-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: #4f46e5;
+            /* indigo accent — matches the React UI */
+            letter-spacing: -0.5px;
+        }
+
+        .invoice-number {
+            font-size: 14px;
+            color: #6b6b80;
+            margin-top: 4px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-draft {
+            background: #f1f1f5;
+            color: #6b6b80;
+        }
+
+        .status-sent {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .status-paid {
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .status-overdue {
+            background: #fff1f2;
+            color: #be123c;
+        }
+
+        /* ── Dates row ───────────────────────────────────────────── */
+        .dates-row {
+            display: flex;
+            gap: 48px;
+            margin-bottom: 32px;
+        }
+
+        .date-block label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #9ca3af;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .date-block span {
+            font-size: 13px;
+            font-weight: 500;
+            color: #1a1a2e;
+        }
+
+        /* ── Bill-to block ───────────────────────────────────────── */
+        .bill-section {
+            margin-bottom: 36px;
+        }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #9ca3af;
+            margin-bottom: 8px;
+        }
+
+        .client-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+
+        .client-detail {
+            font-size: 12px;
+            color: #6b6b80;
+            line-height: 1.7;
+        }
+
+        /* ── Line items table ───────────────────────────────────── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+        }
+
+        thead tr {
+            background: #f8f8fc;
+        }
+
+        thead th {
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #9ca3af;
+            border-bottom: 1px solid #e8e8f0;
+        }
+
+        thead th.amount {
+            text-align: right;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #f3f3f8;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        tbody td {
+            padding: 12px 14px;
+            font-size: 13px;
+            color: #374151;
+            vertical-align: top;
+        }
+
+        td.description {
+            max-width: 50%;
+        }
+
+        td.qty,
+        td.price {
+            text-align: right;
+            color: #6b6b80;
+        }
+
+        td.amount {
+            text-align: right;
+            font-weight: 500;
+            color: #1a1a2e;
+        }
+
+        /* ── Totals block ────────────────────────────────────────── */
+        .totals-wrapper {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 36px;
+        }
+
+        .totals-table {
+            width: 280px;
+        }
+
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 13px;
+            color: #6b6b80;
+        }
+
+        .totals-row.discount {
+            color: #15803d;
+        }
+
+        .totals-divider {
+            border: none;
+            border-top: 1px solid #e8e8f0;
+            margin: 8px 0;
+        }
+
+        .totals-row.total {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a2e;
+            padding-top: 8px;
+        }
+
+        /* ── Notes + Payment terms ───────────────────────────────── */
+        .notes-section {
+            margin-bottom: 24px;
+            padding: 16px 20px;
+            background: #f8f8fc;
+            border-radius: 8px;
+            border-left: 3px solid #4f46e5;
+        }
+
+        .notes-section .section-label {
+            margin-bottom: 6px;
+        }
+
+        .notes-text {
+            font-size: 12px;
+            color: #374151;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+
+        /* ── Footer ──────────────────────────────────────────────── */
+        .footer {
+            margin-top: 40px;
+            padding-top: 16px;
+            border-top: 1px solid #e8e8f0;
+            text-align: center;
+            font-size: 11px;
+            color: #9ca3af;
+        }
+
+        /* ── WeasyPrint page settings ────────────────────────────── */
+        @page {
+            size: A4;
+            margin: 0;
+            /* We handle padding ourselves in body */
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── Header ────────────────────────────────────────────── -->
+    <div class="header">
+
+        <!-- Left: company info -->
+        <div class="company-block">
+            {% if company and company.logo_url %}
+            <img class="company-logo" src="{{ company.logo_url }}" alt="{{ company.name }} logo">
+            {% endif %}
+
+            {% if company %}
+            <div class="company-name">{{ company.name }}</div>
+            <div class="company-detail">
+                {% if company.address %}{{ company.address }}<br>{% endif %}
+                {% if company.city %}{{ company.city }}{% if company.country %}, {{ company.country }}{% endif %}<br>{%
+                endif %}
+                {% if company.email %}{{ company.email }}<br>{% endif %}
+                {% if company.phone %}{{ company.phone }}<br>{% endif %}
+                {% if company.tax_id %}Tax ID: {{ company.tax_id }}{% endif %}
+            </div>
+            {% else %}
+            <div class="company-name">Your Company</div>
+            <div class="company-detail">Add your company details in Settings</div>
+            {% endif %}
+        </div>
+
+        <!-- Right: invoice title + status -->
+        <div class="invoice-meta">
+            <div class="invoice-title">INVOICE</div>
+            <div class="invoice-number">{{ invoice.invoice_number }}</div>
+            <span class="status-badge status-{{ invoice.status.value }}">
+                {{ invoice.status.value }}
+            </span>
+        </div>
+
+    </div>
+
+    <!-- ── Dates ──────────────────────────────────────────────── -->
+    <div class="dates-row">
+        <div class="date-block">
+            <label>Issue Date</label>
+            <span>{{ invoice.issue_date.strftime("%B %d, %Y") }}</span>
+        </div>
+        <div class="date-block">
+            <label>Due Date</label>
+            <span>{{ invoice.due_date.strftime("%B %d, %Y") }}</span>
+        </div>
+        {% if invoice.payment_terms %}
+        <div class="date-block">
+            <label>Payment Terms</label>
+            <span>{{ invoice.payment_terms }}</span>
+        </div>
+        {% endif %}
+        <div class="date-block">
+            <label>Currency</label>
+            <span>{{ invoice.currency }}</span>
+        </div>
+    </div>
+
+    <!-- ── Bill To ────────────────────────────────────────────── -->
+    <div class="bill-section">
+        <div class="section-label">Bill To</div>
+        {% if client %}
+        <div class="client-name">{{ client.name }}</div>
+        <div class="client-detail">
+            {% if client.company_name %}{{ client.company_name }}<br>{% endif %}
+            {% if client.address %}{{ client.address }}<br>{% endif %}
+            {% if client.city %}{{ client.city }}{% if client.country %}, {{ client.country }}{% endif %}<br>{% endif %}
+            {% if client.email %}{{ client.email }}<br>{% endif %}
+            {% if client.phone %}{{ client.phone }}{% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── Line items table ───────────────────────────────────── -->
+    <table>
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th style="text-align:right">Qty</th>
+                <th style="text-align:right">Unit Price</th>
+                <th class="amount">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td class="description">{{ item.description }}</td>
+                <td class="qty">{{ item.quantity }}</td>
+                <td class="price">{{ item.unit_price | currency(invoice.currency) }}</td>
+                <td class="amount">{{ item.amount | currency(invoice.currency) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- ── Totals ─────────────────────────────────────────────── -->
+    <div class="totals-wrapper">
+        <div class="totals-table">
+
+            <div class="totals-row">
+                <span>Subtotal</span>
+                <span>{{ invoice.subtotal | currency(invoice.currency) }}</span>
+            </div>
+
+            {% if invoice.tax_rate and invoice.tax_rate > 0 %}
+            <div class="totals-row">
+                <span>Tax ({{ invoice.tax_rate }}%)</span>
+                <span>{{ invoice.tax_amount | currency(invoice.currency) }}</span>
+            </div>
+            {% endif %}
+
+            {% if invoice.discount_amount and invoice.discount_amount > 0 %}
+            <div class="totals-row discount">
+                <span>Discount</span>
+                <span>− {{ invoice.discount_amount | currency(invoice.currency) }}</span>
+            </div>
+            {% endif %}
+
+            <hr class="totals-divider">
+
+            <div class="totals-row total">
+                <span>Total Due</span>
+                <span>{{ invoice.total | currency(invoice.currency) }}</span>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── Notes ──────────────────────────────────────────────── -->
+    {% if invoice.notes %}
+    <div class="notes-section">
+        <div class="section-label">Notes</div>
+        <div class="notes-text">{{ invoice.notes }}</div>
+    </div>
+    {% endif %}
+
+    <!-- ── Bank / Payment details ────────────────────────────── -->
+    {% if company and company.bank_details %}
+    <div class="notes-section" style="border-left-color: #059669;">
+        <div class="section-label">Payment Details</div>
+        <div class="notes-text">{{ company.bank_details }}</div>
+    </div>
+    {% endif %}
+
+    <!-- ── Footer ─────────────────────────────────────────────── -->
+    <div class="footer">
+        Generated on {{ now.strftime("%B %d, %Y") }}
+        {% if company %} · {{ company.name }}{% endif %}
+        · {{ invoice.invoice_number }}
+    </div>
+
+</body>
+
+</html>
