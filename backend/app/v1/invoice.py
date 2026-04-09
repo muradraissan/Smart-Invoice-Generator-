@@ -31,7 +31,7 @@ from app.schemas.invoice import (
     InvoiceCreate, InvoiceUpdate, InvoiceResponse,
     InvoiceStatusUpdate,
 )
-from app.services.pdf_service import generate_invoice_pdf
+# from app.services.pdf_service import generate_invoice_pdf  # Temporarily disabled due to weasyprint dependency issue
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
 
